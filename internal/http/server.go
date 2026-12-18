@@ -78,6 +78,7 @@ type Config struct {
 	AdminUsername     string
 	AdminPassword     string
 	AdminPasswordHash string
+	AdminAPIToken     string
 	IPStorageMode     string
 	IPHashSecret      []byte
 	MaxFileSize       int64
@@ -224,6 +225,17 @@ func (s *Server) routes(staticFS http.FileSystem) http.Handler {
 		r.Get("/api/admin/pages/{pageID}/zip", s.handleZip)
 		r.Get("/api/admin/pages/{pageID}/manifest", s.handleManifest)
 		r.With(s.requireCSRF).Patch("/api/admin/pages/{pageID}/submissions/{submissionID}/receipt", s.handleUpdateReceiptStatus)
+	})
+
+	// Machine-facing admin API for intake automation. It is separate from the
+	// cookie-authenticated /api/admin routes and authenticates each request with
+	// the static ADMIN_API_TOKEN bearer token.
+	r.Route("/admin/api", func(r chi.Router) {
+		r.Use(s.requireAdminAPIToken)
+		r.Post("/pages", s.handleAdminAPICreatePage)
+		r.Get("/pages", s.handleAdminAPIListPages)
+		r.Get("/submissions", s.handleAdminAPIListSubmissions)
+		r.Get("/submissions/{submissionID}/files/{name}", s.handleAdminAPIDownloadFile)
 	})
 
 	if staticFS != nil {

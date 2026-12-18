@@ -45,6 +45,7 @@ type Config struct {
 	AdminUsername     string        `json:"admin_username"`
 	AdminPassword     string        `json:"-"`
 	AdminPasswordHash string        `json:"-"`
+	AdminAPIToken     string        `json:"-"`
 	IPStorageMode     string        `json:"ip_storage_mode"`
 	IPHashSecret      []byte        `json:"-"`
 	MaxFileSize       int64         `json:"max_file_size"`
@@ -108,6 +109,7 @@ func LoadFromLookup(lookup func(string) (string, bool)) (Config, error) {
 		AdminUsername:     get("ADMIN_USERNAME", "admin"),
 		AdminPassword:     get("ADMIN_PASSWORD", ""),
 		AdminPasswordHash: get("ADMIN_PASSWORD_HASH", ""),
+		AdminAPIToken:     get("ADMIN_API_TOKEN", ""),
 		IPStorageMode:     "plain",
 		DBPath:            get("DB_PATH", "/data/sprag.db"),
 		Storage: StorageConfig{
@@ -285,6 +287,7 @@ func (c Config) Redacted() string {
 		SessionSecret     string `json:"session_secret"`
 		AdminPassword     string `json:"admin_password"`
 		AdminPasswordHash string `json:"admin_password_hash"`
+		AdminAPIToken     string `json:"admin_api_token"`
 		IPHashSecret      string `json:"ip_hash_secret"`
 		S3AccessKey       string `json:"s3_access_key"`
 		S3SecretKey       string `json:"s3_secret_key"`
@@ -293,6 +296,7 @@ func (c Config) Redacted() string {
 		SessionSecret:     redact(c.SessionSecret != nil),
 		AdminPassword:     redact(c.AdminPassword != ""),
 		AdminPasswordHash: redact(c.AdminPasswordHash != ""),
+		AdminAPIToken:     redact(c.AdminAPIToken != ""),
 		IPHashSecret:      redact(c.IPHashSecret != nil),
 		S3AccessKey:       redact(c.S3.AccessKey != ""),
 		S3SecretKey:       redact(c.S3.SecretKey != ""),

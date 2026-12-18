@@ -783,6 +783,30 @@ func (s *SQLite) GetUpload(ctx context.Context, pageID, uploadID int64) (Upload,
 	return getUpload(ctx, s.db, pageID, uploadID)
 }
 
+// GetUploadBySubmissionName resolves an upload by its submission's public id
+// and stored file name, for the token-authenticated admin API. Public ids are
+// only unique per page, so an optional page id disambiguates; the newest upload
+// wins when one submission holds several files with the same name.
+func (s *SQLite) GetUploadBySubmissionName(ctx context.Context, submissionID, name string, pageID int64) (Upload, error) {
+	query := `
+SELECT u.id, u.page_id, u.s3_key, u.original_name, u.size_bytes, coalesce(u.content_type, ''), coalesce(u.uploader_ip, ''),
+       coalesce(se.public_id, ''), se.created_at,
+       coalesce(u.encryption_mode, ''), coalesce(u.encryption_algorithm, ''), coalesce(u.encryption_envelope, ''),
+       coalesce(u.object_sha512, ''), coalesce(u.object_hash_algorithm, ''),
+       coalesce(se.receipt_token, ''), coalesce(se.receipt_status, ''), se.receipt_status_updated_at,
+       u.uploaded_at
+FROM uploads u
+JOIN submission_envelopes se ON se.id = u.submission_envelope_id
+WHERE se.public_id = ? AND u.original_name = ?`
+	args := []any{submissionID, name}
+	if pageID != 0 {
+		query += ` AND u.page_id = ?`
+		args = append(args, pageID)
+	}
+	query += ` ORDER BY u.id DESC LIMIT 1`
+	return scanUpload(s.db.QueryRowContext(ctx, query, args...))
+}
+
 func getUpload(ctx context.Context, q dbtx, pageID, uploadID int64) (Upload, error) {
 	row := q.QueryRowContext(ctx, `
 SELECT u.id, u.page_id, u.s3_key, u.original_name, u.size_bytes, coalesce(u.content_type, ''), coalesce(u.uploader_ip, ''),

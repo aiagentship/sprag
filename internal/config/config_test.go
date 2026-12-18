@@ -453,3 +453,19 @@ func TestLoadFromLookupParsesDefaultsAndRedactsSecrets(t *testing.T) {
 		t.Fatalf("redacted config leaked a secret: %s", redacted)
 	}
 }
+
+func TestLoadFromLookupParsesAndRedactsAdminAPIToken(t *testing.T) {
+	values := baseValues()
+	values["ADMIN_API_TOKEN"] = "admin-api-token"
+
+	cfg, err := config.LoadFromLookup(lookupFrom(values))
+	if err != nil {
+		t.Fatalf("LoadFromLookup failed: %v", err)
+	}
+	if cfg.AdminAPIToken != "admin-api-token" {
+		t.Fatalf("admin API token = %q, want admin-api-token", cfg.AdminAPIToken)
+	}
+	if redacted := cfg.Redacted(); strings.Contains(redacted, "admin-api-token") {
+		t.Fatalf("redacted config leaked the admin API token: %s", redacted)
+	}
+}

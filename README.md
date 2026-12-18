@@ -146,6 +146,17 @@ Deleting a page and its files closes intake before storage cleanup begins. If cl
 
 An upload must finish while its page is still open. Files still transferring when a page is sealed, deactivated, deleted, or expires are rejected, and their stored objects are cleaned up.
 
+### Admin API
+
+Set `ADMIN_API_TOKEN` to enable a small bearer-token API for automation. Every request needs `Authorization: Bearer <token>`; the token is compared in constant time, is never accepted from the query string, and the API is disabled when the variable is empty.
+
+| Method & path | Purpose |
+|---|---|
+| `POST /admin/api/pages` | Create a page from `{"title": "...", "pin": "...", "expires_at": "RFC3339", "max_file_size": 123}`. Returns `{"id": 1, "url": "https://.../u/<slug>"}`. `max_files`/`max_bytes` are rejected because Sprag does not store those limits. |
+| `GET /admin/api/pages` | List pages with their public URLs. |
+| `GET /admin/api/submissions?page_id=1` | List submissions of a page, each with file names, sizes, storage keys and totals. |
+| `GET /admin/api/submissions/<submission-id>/files/<name>` | Stream one file; optional `page_id` disambiguates. Responses are `no-store` and downloads are recorded in the custody log as `admin-api`. |
+
 ## Security model
 
 - **No uploader-reachable listing.** The public surface is exactly `GET /api/u/:slug` (metadata), `POST /api/u/:slug/pin`, and `POST /api/u/:slug`. Upload responses never include other files.
@@ -244,6 +255,7 @@ Sprag loads `.env` if present and then reads environment variables. Startup fail
 | `ADMIN_USERNAME` | | `admin` | |
 | `ADMIN_PASSWORD` | Yes* | | Plaintext, bcrypt-hashed in memory at boot. |
 | `ADMIN_PASSWORD_HASH` | Yes* | | Precomputed bcrypt hash (preferred). Takes precedence over `ADMIN_PASSWORD`. |
+| `ADMIN_API_TOKEN` | | | Static bearer token for the machine-facing `/admin/api` routes. Empty disables the API. Use a long random value. |
 | `IP_STORAGE_MODE` | | `plain` | `plain` stores resolved uploader IPs. `hmac-sha256` stores deterministic `ip-hmac-sha256:v1:` identifiers and rewrites existing plaintext uploader IPs at startup. |
 | `IP_HASH_SECRET` | Yes* | | Base64; required only when `IP_STORAGE_MODE=hmac-sha256`; must decode to at least 32 bytes. Protect it: IPs are low-entropy, so the secret is what prevents offline enumeration. |
 | `MAX_FILE_SIZE` | | `5368709120` (5 GiB) | Global default; per-page limits may only lower it. |

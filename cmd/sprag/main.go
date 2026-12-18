@@ -226,6 +226,7 @@ func newHTTPConfig(cfg config.Config) httpapi.Config {
 		AdminUsername:     cfg.AdminUsername,
 		AdminPassword:     cfg.AdminPassword,
 		AdminPasswordHash: cfg.AdminPasswordHash,
+		AdminAPIToken:     cfg.AdminAPIToken,
 		IPStorageMode:     cfg.IPStorageMode,
 		IPHashSecret:      cfg.IPHashSecret,
 		MaxFileSize:       cfg.MaxFileSize,
